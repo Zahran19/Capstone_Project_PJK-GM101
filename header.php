@@ -14,6 +14,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 <style>
   /* Reset & Base */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -149,14 +151,19 @@
   .time-panel { grid-area: 1 / 1; display: flex; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(10px) scale(0.98); transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
   .time-panel.active { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
 
-  .btn-primary { background: transparent; color: #fff; border: none; padding: 12px 24px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; margin-left: auto; display: flex; align-items: center; gap: 8px; position: relative; z-index: 1; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  /* Tombol Aksi */
+  .action-group { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+
+  .btn-primary { background: transparent; color: #fff; border: none; padding: 12px 24px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; position: relative; z-index: 1; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
   .btn-primary::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); border-radius: 8px; z-index: -1; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
   .btn-primary:hover { transform: translateY(-2px); }
   .btn-primary:hover::before { box-shadow: 0 10px 20px -5px rgba(30, 58, 138, 0.4), 0 4px 6px -4px rgba(30, 58, 138, 0.2); }
   .btn-primary:active { transform: translateY(0); }
   .btn-primary:active::before { transform: scale(0.96); box-shadow: 0 4px 6px -2px rgba(30, 58, 138, 0.3); }
-  .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
-  .btn-primary:disabled::before { box-shadow: none; }
+
+  .btn-secondary { background: #ffffff; color: var(--danger); border: 1px solid var(--danger); padding: 11px 20px; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s ease; }
+  .btn-secondary:hover { background: var(--danger-bg); transform: translateY(-2px); box-shadow: 0 4px 6px -2px rgba(239, 68, 68, 0.2); }
+  .btn-secondary:active { transform: translateY(0); }
 
   /* Empty State & Loading State */
   .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 360px; padding: 45px 24px; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(10px); border: 2px dashed rgba(203, 213, 225, 0.8); border-radius: 16px; margin-bottom: 0; }
@@ -216,7 +223,7 @@
   .chart-canvas-wrap { position: relative; width: 100%; height: 300px; }
 
   /* Tabel Hasil Prediksi */
-  .forecast-table { width: 100%; border-collapse: collapse; margin-top: 0; text-align: left; }
+  .forecast-table { width: 100%; border-collapse: collapse; margin-top: 0; text-align: left; white-space: nowrap; }
   .forecast-table th, .forecast-table td { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
   .forecast-table th { color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 11px; position: sticky; top: 0; background: #ffffff; z-index: 2; box-shadow: 0 1px 0 var(--border); }
   .forecast-table th:first-child, .forecast-table td:first-child { text-align: center; width: 60px; }
@@ -241,21 +248,18 @@
   .g-male { background: var(--info); }
   .g-female { background: #ec4899; }
 
-  /* Confidence Bars Accordion */
-  .conf-list { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
-  .conf-item-wrap { display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: background 0.2s ease; padding: 6px; border-radius: 8px; margin: -6px; }
-  .conf-item-wrap:hover { background: #f8fafc; }
-  .conf-item { display: flex; align-items: center; gap: 12px; }
-  .conf-label { font-size: 12px; font-weight: 600; color: var(--text-muted); width: 120px; display: flex; align-items: center; justify-content: space-between; transition: color 0.2s; user-select: none; }
-  .conf-label svg { width: 14px; height: 14px; color: var(--text-light); transition: transform 0.3s ease; }
-  .conf-track { flex: 1; height: 6px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
-  .conf-bar { height: 100%; border-radius: 4px; transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1); width: 0; }
-  .conf-val { font-size: 12px; font-weight: 700; width: 35px; text-align: right; }
-  .conf-desc { font-size: 11px; color: var(--text-muted); background: #ffffff; padding: 10px 12px; border-radius: 6px; display: none; line-height: 1.5; border: 1px solid var(--border); border-left: 3px solid var(--accent); margin-top: 4px; }
-  .conf-item-wrap.open .conf-desc { display: block; animation: fadeSlideDown 0.3s ease forwards; }
-  .conf-item-wrap.open .conf-label { color: var(--text-main); }
-  .conf-item-wrap.open .conf-label svg { transform: rotate(180deg); color: var(--accent); }
-  
+  /* EVALUATION METRICS (MAE, RMSE, MAPE) STYLE BARU */
+  .eval-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .eval-item { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .eval-left { display: flex; align-items: center; gap: 12px; }
+  .eval-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--accent-light); color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .eval-icon.green { background: var(--success-bg); color: var(--success); }
+  .eval-text h4 { font-size: 14px; color: var(--text-main); margin-bottom: 2px; }
+  .eval-text p { font-size: 11px; color: var(--text-muted); text-transform: lowercase; }
+  .eval-right { text-align: right; }
+  .eval-val { font-size: 16px; font-weight: 800; color: var(--text-main); }
+  .eval-subval { font-size: 11px; font-weight: 600; color: var(--accent); margin-top: 4px; display: block;}
+
   /* AI Report 2 Kolom Grid */
   .ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; align-items: stretch; }
   .ai-report { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 1); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
@@ -264,62 +268,19 @@
   .ai-header h3 { font-size: 15px; font-weight: 700; }
   .ai-body { padding: 24px; flex: 1; }
 
-  /* ==========================================
-     STYLING KHUSUS UNTUK HASIL MARKDOWN AI & CHATBOT
-     Deskripsi: Mengembalikan fungsi list/bullet 
-     yang terhapus oleh CSS Reset dan merapikan text untuk
-     kolom Wawasan Gemini (.ai-text) dan Chatbot (.chat-msg.ai)
-     ========================================== */
-  .ai-text { 
-    font-size: 14px; 
-    color: var(--text-main); 
-    line-height: 1.6; 
-    margin-bottom: 24px; 
-  }
-  
-  /* Jarak antar paragraf */
+  /* STYLING KHUSUS UNTUK HASIL MARKDOWN AI & CHATBOT */
+  .ai-text { font-size: 14px; color: var(--text-main); line-height: 1.6; margin-bottom: 24px; }
   .ai-text p { margin-bottom: 12px; }
   .chat-msg.ai p { margin-bottom: 8px; }
   .chat-msg.ai p:last-child { margin-bottom: 0; }
-  
-  /* Mengatur gaya dan jarak untuk semua jenis Heading (Judul) */
   .ai-text h1, .ai-text h2, .ai-text h3, .ai-text h4, .ai-text h5,
-  .chat-msg.ai h1, .chat-msg.ai h2, .chat-msg.ai h3, .chat-msg.ai h4, .chat-msg.ai h5 { 
-    color: var(--primary); 
-    margin-top: 16px; 
-    margin-bottom: 8px; 
-    font-weight: 700; 
-    line-height: 1.4; 
-  }
+  .chat-msg.ai h1, .chat-msg.ai h2, .chat-msg.ai h3, .chat-msg.ai h4, .chat-msg.ai h5 { color: var(--primary); margin-top: 16px; margin-bottom: 8px; font-weight: 700; line-height: 1.4; }
   .ai-text h3, .chat-msg.ai h3 { font-size: 15px; }
   .ai-text h4, .chat-msg.ai h4 { font-size: 14px; }
-  
-  /* Mengatur tampilan Bullet Points (Unordered List & Ordered List) */
-  .ai-text ul, .ai-text ol,
-  .chat-msg.ai ul, .chat-msg.ai ol { 
-    margin-left: 20px; 
-    margin-bottom: 12px; 
-    display: flex; 
-    flex-direction: column; 
-    gap: 6px; 
-    list-style-position: outside; 
-  }
-  
-  /* Mengatur gaya teks di dalam list item */
-  .ai-text li, .chat-msg.ai li { 
-    font-size: inherit; /* Supaya ukuran font menyesuaikan wadahnya */
-    line-height: 1.6; 
-    color: inherit; 
-    padding-left: 4px; 
-    display: list-item; 
-  }
-  
-  /* Jika AI memberi teks tebal (Bold), gunakan warna primer agar menonjol */
-  .ai-text strong, .chat-msg.ai strong { 
-    color: var(--primary); 
-    font-weight: 700; 
-  }
-  
+  .ai-text ul, .ai-text ol, .chat-msg.ai ul, .chat-msg.ai ol { margin-left: 20px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; list-style-position: outside; }
+  .ai-text li, .chat-msg.ai li { font-size: inherit; line-height: 1.6; color: inherit; padding-left: 4px; display: list-item; }
+  .ai-text strong, .chat-msg.ai strong { color: var(--primary); font-weight: 700; }
+
   /* Insights */
   .ai-insights { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
   .insight-box { border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; gap: 12px; cursor: default; }
@@ -349,10 +310,59 @@
 
   .site-footer { border-top: 1px solid var(--border); background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(10px); padding: 20px 32px; margin-top: auto; color: var(--text-muted); font-size: 14px; width: 100%; flex-shrink: 0; }
   .footer-content { max-width: 1440px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-  
+
+  /* STYLING KHUSUS SWEETALERT2 */
+  div.swal2-popup { border-radius: 16px !important; font-family: 'Plus Jakarta Sans', sans-serif !important; }
+  h2.swal2-title { color: var(--text-main) !important; font-weight: 700 !important; }
+  div.swal2-html-container { color: var(--text-muted) !important; font-size: 14px !important; }
+  button.swal2-confirm, button.swal2-cancel { border-radius: 8px !important; font-weight: 600 !important; font-family: 'Plus Jakarta Sans', sans-serif !important; }
+
+  /* STYLING UNTUK STATE MEMPROSES DATA */
+  .btn-disabled-state { opacity: 0.5 !important; cursor: not-allowed !important; filter: grayscale(100%) !important; box-shadow: none !important; transform: none !important; }
+  .btn-disabled-state * { pointer-events: none !important; }
+
+  /* ==========================================
+     RESPONSIVE DESIGN (TABLET & MOBILE)
+     ========================================== */
   @media (max-width: 1024px) { 
     .panel-grid, .ai-grid { grid-template-columns: 1fr; } 
     .metrics-grid { grid-template-columns: repeat(2, 1fr); } 
+    .v-divider { display: none; }
+    .control-panel { gap: 16px; }
+  }
+
+  @media (max-width: 768px) {
+    .navbar { padding: 12px 16px; }
+    .main-container { padding: 16px; }
+    .page-title { font-size: 24px; }
+    .control-panel { flex-direction: column; align-items: stretch; padding: 16px; }
+    .cat-selector { flex-wrap: wrap; }
+    .cat-btn { flex: 1 1 calc(50% - 8px); justify-content: center; text-align: center; }
+    .date-control-group { min-width: 100%; }
+    .custom-select-wrapper { width: 100%; display: block; }
+    .action-group { width: 100%; margin-left: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+    .action-group button { flex: 1; justify-content: center; }
+    
+    .donut-container { flex-direction: column; align-items: flex-start; }
+    .eval-item { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .eval-right { text-align: left; }
+    
+    .chart-card { padding: 16px; }
+    .ai-header { padding: 12px 16px; }
+    .ai-body { padding: 16px; }
+    
+    .chat-msg { max-width: 95%; }
+    .footer-content { flex-direction: column; align-items: center; text-align: center; }
+  }
+
+  @media (max-width: 480px) {
+    .metrics-grid { grid-template-columns: 1fr; }
+    .cat-btn { flex: 1 1 100%; }
+    .action-group { flex-direction: column; }
+    .action-group button { width: 100%; }
+    
+    .chat-input-area { flex-direction: column; }
+    .chat-btn { padding: 12px; width: 100%; }
   }
 </style>
 </head>
